@@ -16,7 +16,7 @@ others' released images by exact tag or digest:
 | | |
 | --- | --- |
 | [talos-kernel](https://github.com/slipmesh/talos-kernel) | Talos kernel with `amneziawg.ko` built and signed in the same build, so `sig_enforce` stays on |
-| [talos-extensions](https://github.com/slipmesh/talos-extensions) | Rust workspace behind the `ext-awg`, `ext-router` and `ext-nftables` daemons, plus `slipmesh-taloscfg`, the config generator |
+| [talos-extensions](https://github.com/slipmesh/talos-extensions) | Rust workspace behind the `ext-mesh`, `ext-router` and `ext-firewall` daemons, plus `slipmesh-taloscfg`, the config generator |
 | [talos-installer](https://github.com/slipmesh/talos-installer) | Builds the system extensions around those daemons, with static BIRD and `nft`, and bakes them with the kernel into a bootable installer |
 
 **Everything else:**
