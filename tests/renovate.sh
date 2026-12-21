@@ -91,4 +91,26 @@ git -C "$tmp/nonmajor" add Cargo.toml && git -C "$tmp/nonmajor" commit -qm fixtu
 got=$(branches "$tmp/nonmajor") || { echo "FAIL compatible updates share one branch: no result"; exit 1; }
 check "compatible updates share one branch" "renovate/base64-0.x renovate/non-major" "$(paste -sd' ' <<<"$got")"
 
+# The shared workflows, this repository's and SvarogLab's alike, are called by tags that move by hand;
+# Renovate offers no update to them, and still offers the rest.
+scratch_repo "$tmp/workflows"
+mkdir -p "$tmp/workflows/.github/workflows"
+cat >"$tmp/workflows/.github/workflows/ci.yml" <<'EOF2'
+on: push
+jobs:
+  slipmesh:
+    uses: slipmesh/.github/.github/workflows/rust.yml@v4.0.0
+  svaroglab:
+    uses: SvarogLab/.github/.github/workflows/rust.yml@v3.1
+  checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+EOF2
+git -C "$tmp/workflows" add .github && git -C "$tmp/workflows" commit -qm fixture
+branches "$tmp/workflows" >/dev/null || { echo "FAIL the shared workflows keep their tags: no result"; exit 1; }
+updated=$(jq -rR 'fromjson? | select(.msg == "packageFiles with updates") | .config["github-actions"][]?.deps[]
+  | select((.updates // []) | length > 0) | .depName' "$tmp/renovate.log" | sort -u | paste -sd' ')
+check "the shared workflows keep their tags" "actions/checkout" "$updated"
+
 exit $fail
