@@ -34,9 +34,9 @@
       "groupSlug": "non-major"
     },
     {
-      "description": "The shared workflows are called by an immutable tag that moves by hand, in step with a release of this repository.",
+      "description": "The shared workflows are called by an immutable tag that moves by hand, in step with a release of the repository holding them.",
       "matchManagers": ["github-actions"],
-      "matchPackageNames": ["slipmesh/.github"],
+      "matchPackageNames": ["slipmesh/.github", "SvarogLab/.github"],
       "enabled": false
     },
     {

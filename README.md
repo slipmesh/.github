@@ -92,8 +92,9 @@ What the preset sets on top of `config:recommended`:
 - **Conventional subjects that are not release subjects.** Every update is `build(deps): ...`, and a GitHub Actions
   one `ci(deps): ...`. Pull requests are squash-merged with their title as the subject, so that is what
   `git-cliff` files in the changelog, and nothing Renovate opens takes the `chore: release vX` shape.
-- **The shared workflows stay put.** A caller's `uses: slipmesh/.github/...@vX` is left alone: it moves by hand,
-  in step with a release of this repository.
+- **The shared workflows stay put.** A caller's `uses: slipmesh/.github/...@vX` or
+  `uses: SvarogLab/.github/...@vX` is left alone: it moves by hand, in step with a release of the repository
+  holding them.
 - **Compatible updates in one pull request.** Every minor and patch update from 1.0 up, and every patch below
   it, arrives in one `non-major` pull request per branch. Apart, each rewrites a neighbouring line of
   `Cargo.toml`, and every merge leaves the rest conflicting until the next run rebases them. A 0.x minor changes
