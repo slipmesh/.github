@@ -87,34 +87,16 @@ A repository opts in with a `renovate.json` at its root:
 }
 ```
 
-What the preset sets on top of `config:recommended`:
+The preset extends [SvarogLab's](https://github.com/SvarogLab/.github#renovate-preset), which sets the rest on
+top of `config:recommended`: `build(deps)` and `ci(deps)` subjects, compatible updates in one pull request,
+`kube` and `k8s-openapi` together, the shared workflows' tags left alone, fixes only on each `release-X.Y`
+branch, requirements raised with the release. What this one adds:
 
-- **Conventional subjects that are not release subjects.** Every update is `build(deps): ...`, and a GitHub Actions
-  one `ci(deps): ...`. Pull requests are squash-merged with their title as the subject, so that is what
-  `git-cliff` files in the changelog, and nothing Renovate opens takes the `chore: release vX` shape.
-- **The shared workflows stay put.** A caller's `uses: slipmesh/.github/...@vX` or
-  `uses: SvarogLab/.github/...@vX` is left alone: it moves by hand, in step with a release of the repository
-  holding them.
-- **Compatible updates in one pull request.** Every minor and patch update from 1.0 up, and every patch below
-  it, arrives in one `non-major` pull request per branch. Apart, each rewrites a neighbouring line of
-  `Cargo.toml`, and every merge leaves the rest conflicting until the next run rebases them. A 0.x minor changes
-  the API and keeps a pull request of its own, as does a major; `kube` and `sliplib` keep their own groups.
-- **`kube` and `k8s-openapi` move together.** `kube` pins the `k8s-openapi` minor it builds against, so they
-  arrive as one pull request, a `kube` major included, instead of two that each fail to build.
 - **`sliplib` crates move together.** They are tagged together from one workspace, and a crate moved alone puts
   two copies of the crates it depends on into one build, whose types no longer match. Every crate from
   `slipmesh/sliplib` arrives in one pull request.
-- **Every release branch, fixes only.** Renovate works on the default branch and on each `release-X.Y` branch,
-  every one checked on its own. A release branch gets patch and digest updates and no minor or major one, so a
-  dependency tagged by Talos line stays on the line of the branch it is on. A newer patch is offered even where a
-  newer minor exists, in a branch of its own. Its pull requests carry the branch in the title, `... (release-X.Y)`,
-  and their branches are named `renovate/release-X.Y-...`; the configuration is read from the default branch only.
-- **Requirements follow the lock file.** An update raises the requirement to the version it brings, `"0.23.0"` to
-  `"0.23.1"`, so `Cargo.toml` names what `Cargo.lock` resolves. A requirement that lags its lock file is raised to
-  it in a pull request of its own, and a short one becomes full, `"0.10"` to `"0.10.7"`. A library that must not
-  raise its consumers' minimum sets `"rangeStrategy": "update-lockfile"` for its `dependencies`.
-- **No dependency dashboard issue, no pull request caps.** Open pull requests are the list of what is pending, and
-  each run opens one for every update published since the last.
+- **This repository's workflows stay put too.** A caller's `uses: slipmesh/.github/...@vX` is left alone, like
+  one of `SvarogLab/.github`: it moves by hand.
 
 The Rust repositories commit `Cargo.lock`, and Renovate refreshes it in every pull request it opens.
 

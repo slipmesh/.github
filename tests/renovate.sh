@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# The preset groups the way README.md says: Renovate runs in dry-run on a fixture repository with default.json
-# from this tree, and the branches it would create are compared with the expected ones.
+# What this preset adds to SvarogLab's: Renovate runs in dry-run on fixture repositories whose renovate.json is
+# default.json from this tree, the SvarogLab preset it extends fetched from GitHub, and the branches it would
+# create are compared. The preset sits in the fixture, as in a real repository: given as Renovate's own config
+# file, the rules of the presets it extends would apply after its own.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 preset=$(realpath "$(dirname "$0")/../default.json")
@@ -29,14 +31,7 @@ branches() {
   echo "$found"
 }
 
-"${PYTHON:-python3}" - "$preset" "$tmp/config.json" <<'EOF'
-import json, sys
-preset = json.load(open(sys.argv[1]))
-preset.pop("$schema", None)
-preset["onboarding"] = False
-preset["requireConfig"] = "ignored"
-json.dump(preset, open(sys.argv[2], "w"))
-EOF
+echo '{"onboarding": false, "requireConfig": "required"}' >"$tmp/config.json"
 
 # sliplib's crates come from one workspace at one tag; moved one at a time, two copies of a crate meet in one
 # build and their types no longer match.
@@ -51,45 +46,10 @@ edition = "2024"
 sliplib-net = { git = "https://github.com/slipmesh/sliplib", tag = "v0.11.0" }
 sliplib-yaml = { git = "https://github.com/slipmesh/sliplib", tag = "v0.11.0" }
 EOF
-git -C "$tmp/sliplib" add Cargo.toml && git -C "$tmp/sliplib" commit -qm fixture
+cp "$preset" "$tmp/sliplib/renovate.json"
+git -C "$tmp/sliplib" add Cargo.toml renovate.json && git -C "$tmp/sliplib" commit -qm fixture
 got=$(branches "$tmp/sliplib") || { echo "FAIL sliplib crates share one branch: no result"; exit 1; }
 check "sliplib crates share one branch" "renovate/sliplib" "$(paste -sd' ' <<<"$got")"
-
-# kube pins the k8s-openapi minor it builds against. A kube major needs a k8s-openapi minor; in two branches,
-# neither builds alone.
-scratch_repo "$tmp/kube"
-cat >"$tmp/kube/Cargo.toml" <<'EOF2'
-[package]
-name = "fixture"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-kube = "4.2.0"
-k8s-openapi = "0.28.0"
-EOF2
-git -C "$tmp/kube" add Cargo.toml && git -C "$tmp/kube" commit -qm fixture
-got=$(branches "$tmp/kube") || { echo "FAIL kube and k8s-openapi share one branch: no result"; exit 1; }
-check "kube and k8s-openapi share one branch" "renovate/kube" "$(paste -sd' ' <<<"$got")"
-
-# Compatible updates share one branch, so they cannot conflict with each other on neighbouring Cargo.toml
-# lines; a 0.x minor breaks the API and keeps a branch of its own.
-scratch_repo "$tmp/nonmajor"
-cat >"$tmp/nonmajor/Cargo.toml" <<'EOF2'
-[package]
-name = "fixture"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-serde_json = "1.0.100"
-tokio = "1.40.0"
-hex = "0.4.0"
-base64 = "0.21.0"
-EOF2
-git -C "$tmp/nonmajor" add Cargo.toml && git -C "$tmp/nonmajor" commit -qm fixture
-got=$(branches "$tmp/nonmajor") || { echo "FAIL compatible updates share one branch: no result"; exit 1; }
-check "compatible updates share one branch" "renovate/base64-0.x renovate/non-major" "$(paste -sd' ' <<<"$got")"
 
 # The shared workflows, this repository's and SvarogLab's alike, are called by tags that move by hand;
 # Renovate offers no update to them, and still offers the rest.
@@ -107,7 +67,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5.0.0
 EOF2
-git -C "$tmp/workflows" add .github && git -C "$tmp/workflows" commit -qm fixture
+cp "$preset" "$tmp/workflows/renovate.json"
+git -C "$tmp/workflows" add .github renovate.json && git -C "$tmp/workflows" commit -qm fixture
 branches "$tmp/workflows" >/dev/null || { echo "FAIL the shared workflows keep their tags: no result"; exit 1; }
 updated=$(jq -rR 'fromjson? | select(.msg == "packageFiles with updates") | .config["github-actions"][]?.deps[]
   | select((.updates // []) | length > 0) | .depName' "$tmp/renovate.log" | sort -u | paste -sd' ')

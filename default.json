@@ -1,65 +1,17 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    ":disableDependencyDashboard",
-    ":disableRateLimiting"
-  ],
-  "semanticCommits": "enabled",
-  "rebaseWhen": "behind-base-branch",
-  "rangeStrategy": "bump",
-  "baseBranchPatterns": ["$default", "/^release-\\d+\\.\\d+$/"],
+  "extends": ["github>SvarogLab/.github"],
   "packageRules": [
     {
-      "description": "Every update is build(deps); config:recommended would make runtime ones fix(deps).",
-      "matchPackageNames": ["*"],
-      "semanticCommitType": "build"
-    },
-    {
+      "description": "The Talos repositories still call these workflows, by an immutable tag that moves by hand.",
       "matchManagers": ["github-actions"],
-      "semanticCommitType": "ci"
-    },
-    {
-      "description": "Compatible updates arrive as one pull request: apart, each rewrites a neighbouring line of Cargo.toml, and every merge leaves the others conflicting until Renovate rebases them.",
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchCurrentVersion": "!/^0\\./",
-      "groupName": "non-major",
-      "groupSlug": "non-major"
-    },
-    {
-      "description": "Below 1.0 only a patch is compatible; a 0.x minor changes the API and keeps a pull request of its own.",
-      "matchUpdateTypes": ["patch"],
-      "matchCurrentVersion": "/^0\\./",
-      "groupName": "non-major",
-      "groupSlug": "non-major"
-    },
-    {
-      "description": "The shared workflows are called by an immutable tag that moves by hand, in step with a release of the repository holding them.",
-      "matchManagers": ["github-actions"],
-      "matchPackageNames": ["slipmesh/.github", "SvarogLab/.github"],
+      "matchPackageNames": ["slipmesh/.github"],
       "enabled": false
-    },
-    {
-      "description": "kube pins the k8s-openapi minor it builds against, and two k8s-openapi versions in one build fail its build script. A kube major and the k8s-openapi minor it needs would otherwise land in two branches, each failing to build alone.",
-      "matchPackageNames": ["kube", "kube-*", "k8s-openapi"],
-      "groupName": "kube",
-      "separateMajorMinor": false
     },
     {
       "description": "sliplib's crates are tagged together from one workspace; moved one at a time, two copies of a crate meet in one build and their types no longer match.",
       "matchPackageNames": ["slipmesh/sliplib"],
       "groupName": "sliplib"
-    },
-    {
-      "description": "Renovate takes only the newest version of each bucket, and minor and patch share one by default: a newer minor would take the patch's place and then be disabled below, leaving no update at all.",
-      "matchBaseBranches": ["/^release-\\d+\\.\\d+$/"],
-      "separateMinorPatch": true
-    },
-    {
-      "description": "A release branch takes fixes only. A major or minor update there would be a feature, and for a dependency tagged by Talos line, another line.",
-      "matchBaseBranches": ["/^release-\\d+\\.\\d+$/"],
-      "matchUpdateTypes": ["major", "minor"],
-      "enabled": false
     }
   ]
 }
